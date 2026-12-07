@@ -5,14 +5,18 @@
 .PHONY: download-db
 download-db: ## download db dump by ssh: make download-db SSH=root@123.456.78.90 SSH_DB_USER=dbuser SSH_DB_NAME=dbname
 	$(call require-vars,SSH SSH_DB_USER SSH_DB_NAME)
-	ssh $(SSH) "mysqldump -u $(SSH_DB_USER) -p $(SSH_DB_NAME) | gzip" > db.sql.gz && \
+	ssh $(SSH) "mysqldump --no-tablespaces -u $(SSH_DB_USER) -p $(SSH_DB_NAME) | gzip" > db.sql.gz && \
 	gunzip db.sql.gz
 
 .PHONY: download-db-dev
 download-db-dev: ## make download-db-dev SSH=root@123.456.78.90 SSH_DB_USER=dbuser SSH_DB_NAME=dbname
 	$(call require-vars,SSH SSH_DB_USER SSH_DB_NAME)
-	ssh $(SSH) "mysqldump -u $(SSH_DB_USER) -p $(SSH_DB_NAME) --where='true limit 20000' | gzip" > db.sql.gz && \
-	gunzip db.sql.gz
+	ssh $(SSH) "mysqldump --no-tablespaces -u $(SSH_DB_USER) -p $(SSH_DB_NAME) --where='true limit 20000' | gzip" > db.sql.gz && \
+	gunzip -f db.sql.gz
+
+.PHONY: reload-db-dev
+reload-db-dev: ## скачать dev-дамп и заменить локальную базу данных
+	$(MAKE) download-db-dev && $(MAKE) db-import
 
 # Path to a plain SQL dump, relative to the current directory.
 DB_FILE ?= db.sql
